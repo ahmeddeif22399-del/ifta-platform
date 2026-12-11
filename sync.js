@@ -111,6 +111,10 @@
     const db = global.Store.exportAll();
     let changed = 0;
     rows.forEach((r) => {
+      if (r.data && r.data.__deleted) {
+        if (r.updated_at > lastPull) lastPull = r.updated_at;
+        return;
+      }
       const coll = COLLECTIONS[r.kind];
       if (!coll) return;
       const list = db[coll] || (db[coll] = []);
