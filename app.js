@@ -100,6 +100,7 @@
     try {
       Store.init();
       await loadData();
+      if (window.Sync && Sync.enabled) { Sync.start().catch((e) => console.warn("sync start:", e.message)); }
       if (!Store.users().length) {
         if (location.hash !== "#/setup") { location.hash = "#/setup"; }
         else { render(); }

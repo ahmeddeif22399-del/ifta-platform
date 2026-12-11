@@ -66,6 +66,7 @@
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify(DB));
+      if (global.Sync && global.Sync.enabled) setTimeout(() => global.Sync.tick(), 60);
       return true;
     } catch (e) {
       console.error("تعذر الحفظ المحلي", e);

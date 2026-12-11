@@ -18,6 +18,9 @@ create policy r_read on records for select to public using (true);
 create policy r_ins on records for insert to public with check (true);
 create policy r_upd on records for update to public using (true) with check (true);
 
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on public.records to anon, authenticated;
+
 create index if not exists records_upd on records (updated_at desc);
 create index if not exists records_kind on records (kind);
 

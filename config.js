@@ -10,6 +10,6 @@ window.APP_CONFIG = {
   // زمن الاختبار بالدقائق (يُعلن بعد التجريب الاستطلاعي؛ هذه قيمة تشغيلية قابلة للتعديل)
   testMinutes: 90,
   // الوضع السحابي (Supabase) — يُملأ عند ربط قاعدة البيانات. تركه فارغًا يعني وضعًا محليًا على الجهاز
-  supabase: { url: "", anonKey: "" },
+  supabase: { url: "https://bnsavlbmimkztwiqnxaa.supabase.co", anonKey: "sb_publishable_PYr5Ffq7cLAJH2aJaQU3sA_rmQgL32d" },
   storageKey: "ifta_platform_v1"
 };
