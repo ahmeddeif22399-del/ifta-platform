@@ -1,130 +1,155 @@
-// sync.js — مزامنة بيانات المنصة مع Supabase (وضع السحابة)
-// يعمل فقط عند ملء supabase.url و supabase.anonKey في config.js.
-// الفكرة: كل كائن (سؤال، فتوى، رصد، حساب، تسليم، اختبار) صفٌّ في جدول records،
-// والمقارنة بالبصمة (hash) فلا يُرفع إلا ما تغيّر.
+// sync.js — بوابة الجلسات (النسخة المحصَّنة)
+// كل قراءة وكتابة تمرّ عبر دوال الخادم بعد التحقق من رمز الجلسة والدور.
+// لا يوجد أي وصول مباشر لجدول البيانات، ولا يعمل شيء بدون تسجيل دخول.
 (function (global) {
   "use strict";
   const CFG = global.APP_CONFIG || {};
   const SB = CFG.supabase || {};
   const enabled = !!(SB.url && SB.anonKey);
-  const AUTH_KEY = "ifta_sb_session";
-  let session = null;       // { access_token, refresh_token, user }
-  let pushed = {};          // id -> hash
-  let lastPull = "1970-01-01T00:00:00Z";
-  let timer = null;
-  let busy = false;
-
-  const COLLECTIONS = {
+  const TKEY = (CFG.storageKey || "ifta_platform_v1") + "_token";
+  const COLL = {
     users: "users", invites: "invites", questions: "questions", messages: "messages",
     fatwas: "fatwas", observations: "observations", submissions: "submissions",
     selfchecks: "selfchecks", tests: "tests"
   };
+  const PUSHABLE = ["questions", "messages", "fatwas", "observations", "submissions", "selfchecks", "tests"];
 
-  function hash(obj) {
-    const s = JSON.stringify(obj);
+  let token = null, me = null, lastError = null, lastOk = null, timer = null, busy = false, pushed = {};
+
+  const base = () => String(SB.url || "").replace(/\/$/, "");
+
+  function hash(o) {
+    const s = JSON.stringify(o);
     let h = 5381;
     for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
     return h.toString(36) + ":" + s.length;
   }
 
-  async function api(path, opts = {}) {
-    const res = await fetch(SB.url.replace(/\/$/, "") + path, {
-      ...opts,
-      headers: {
-        apikey: SB.anonKey,
-        Authorization: "Bearer " + (session ? session.access_token : SB.anonKey),
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-        ...(opts.headers || {})
-      }
-    });
+  async function rpc(fn, args) {
+    const headers = {
+      apikey: SB.anonKey,
+      Authorization: "Bearer " + SB.anonKey,
+      "Content-Type": "application/json"
+    };
+    if (token) headers["x-session"] = token;
+    let res;
+    try {
+      res = await fetch(base() + "/rest/v1/rpc/" + fn, { method: "POST", headers: headers, body: JSON.stringify(args || {}) });
+    } catch (e) {
+      throw new Error("تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.");
+    }
     const text = await res.text();
-    if (!res.ok) throw new Error(res.status + " " + text.slice(0, 200));
-    return text ? JSON.parse(text) : null;
+    let data = null;
+    if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
+    if (!res.ok) {
+      const msg = (data && (data.message || data.hint || data.details)) || ("خطأ من الخادم (" + res.status + ")");
+      const err = new Error(String(msg).replace(/^ERROR:\s*/i, ""));
+      err.status = res.status;
+      throw err;
+    }
+    return data;
   }
 
-  // ---------- المصادقة ----------
-  async function signUp(email, password) {
-    const r = await api("/auth/v1/signup", { method: "POST", body: JSON.stringify({ email, password }) });
+  function setToken(t) {
+    token = t || null;
+    try { if (token) localStorage.setItem(TKEY, token); else localStorage.removeItem(TKEY); } catch (e) {}
+  }
+
+  async function hasAdmin() {
+    try { return !!(await rpc("app_has_admin")); } catch (e) { return false; }
+  }
+  function current() { return me; }
+  function signedIn() { return !!me && !!token; }
+
+  async function adopt(u) {
+    me = u;
+    if (global.Store && global.Store.adoptUser) global.Store.adoptUser(u);
+  }
+
+  async function login(email, password) {
+    const r = await rpc("app_login", { p_email: email, p_password: password });
+    setToken(r.token);
+    await adopt(r.user);
+    await pull();
+    return me;
+  }
+
+  async function register(p) {
+    const r = await rpc("app_register", {
+      p_name: p.name, p_email: p.email, p_password: p.password,
+      p_role: p.role || "asker", p_invite: p.inviteCode || null
+    });
+    setToken(r.token);
+    await adopt(r.user);
+    await pull();
+    return me;
+  }
+
+  async function createUser(p) {
+    const r = await rpc("app_create_user", { p_name: p.name, p_email: p.email, p_password: p.password, p_role: p.role });
+    await pull();
     return r;
   }
-  async function signIn(email, password) {
-    const r = await api("/auth/v1/token?grant_type=password", {
-      method: "POST", body: JSON.stringify({ email, password })
-    });
-    session = { access_token: r.access_token, refresh_token: r.refresh_token, user: r.user };
-    try { localStorage.setItem(AUTH_KEY, JSON.stringify(session)); } catch (e) {}
-    return session;
+
+  async function setActive(id, active) {
+    await rpc("app_set_active", { p_id: id, p_active: !!active });
+    await pull();
   }
+
+  async function createInvite(role) {
+    const r = await rpc("app_create_invite", { p_role: role });
+    await pull();
+    return r;
+  }
+
+  async function changePassword(oldPass, newPass) {
+    return rpc("app_change_password", { p_old: oldPass, p_new: newPass });
+  }
+
+  async function logout() {
+    try { if (token) await rpc("app_logout"); } catch (e) {}
+    setToken(null);
+    me = null;
+    pushed = {};
+    if (timer) { clearInterval(timer); timer = null; }
+    if (global.Store && global.Store.resetAll) global.Store.resetAll();
+  }
+
   async function restore() {
+    let t = null;
+    try { t = localStorage.getItem(TKEY); } catch (e) {}
+    if (!t) return null;
+    setToken(t);
     try {
-      const raw = localStorage.getItem(AUTH_KEY);
-      if (!raw) return null;
-      session = JSON.parse(raw);
-      // تحقق سريع من صلاحية الرمز
-      const r = await api("/auth/v1/user");
-      session.user = r;
-      return session;
-    } catch (e) { session = null; try { localStorage.removeItem(AUTH_KEY); } catch (_) {} return null; }
-  }
-  function signOut() {
-    session = null;
-    try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
-  }
-  const currentUser = () => (session ? session.user : null);
-
-  // ---------- المزامنة ----------
-  function entities(db) {
-    const out = [];
-    for (const [coll, kind] of Object.entries(COLLECTIONS)) {
-      (db[coll] || []).forEach((row) => {
-        if (!row || !row.id) return;
-        out.push({ id: row.id, kind, data: row });
-      });
-    }
-    return out;
-  }
-
-  async function push() {
-    if (!enabled) return;
-    const db = global.Store.exportAll();
-    const rows = entities(db).filter((r) => pushed[r.id] !== hash(r.data));
-    if (!rows.length) return;
-    // دفعات من ١٠٠ صف
-    for (let i = 0; i < rows.length; i += 100) {
-      const chunk = rows.slice(i, i + 100).map((r) => ({
-        id: r.id, kind: r.kind, data: r.data, updated_at: new Date().toISOString()
-      }));
-      await api("/rest/v1/records?on_conflict=id", {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify(chunk)
-      });
-      chunk.forEach((c) => { pushed[c.id] = hash(c.data); });
+      const u = await rpc("app_me");
+      if (!u) { setToken(null); return null; }
+      await adopt(u);
+      return u;
+    } catch (e) {
+      lastError = e.message;
+      setToken(null);
+      return null;
     }
   }
 
   async function pull() {
-    if (!enabled) return 0;
-    const rows = await api(`/rest/v1/records?select=id,kind,data,updated_at&updated_at=gt.${encodeURIComponent(lastPull)}&order=updated_at.asc&limit=1000`);
-    if (!rows || !rows.length) return 0;
+    if (!enabled || !token) return 0;
+    const rows = await rpc("app_pull");
+    if (!Array.isArray(rows)) return 0;
     const db = global.Store.exportAll();
     let changed = 0;
+    const seen = {};
     rows.forEach((r) => {
-      if (r.data && r.data.__deleted) {
-        if (r.updated_at > lastPull) lastPull = r.updated_at;
-        return;
-      }
-      const coll = COLLECTIONS[r.kind];
+      const coll = COLL[r.kind];
       if (!coll) return;
       const list = db[coll] || (db[coll] = []);
-      const idx = list.findIndex((x) => x.id === r.id);
+      const i = list.findIndex((x) => x.id === r.id);
       const h = hash(r.data);
-      if (idx === -1) { list.push(r.data); changed++; }
-      else if (hash(list[idx]) !== h) { list[idx] = r.data; changed++; }
-      pushed[r.id] = h;
-      if (r.updated_at > lastPull) lastPull = r.updated_at;
+      if (i === -1) { list.push(r.data); changed++; }
+      else if (hash(list[i]) !== h) { list[i] = r.data; changed++; }
+      seen[r.id] = h;
     });
+    pushed = Object.assign({}, pushed, seen);
     if (changed) {
       global.Store.importAll(db, false);
       if (typeof global.render === "function") global.render();
@@ -132,16 +157,37 @@
     return changed;
   }
 
+  async function push() {
+    if (!enabled || !token) return 0;
+    const db = global.Store.exportAll();
+    const rows = [];
+    PUSHABLE.forEach((k) => {
+      (db[k] || []).forEach((row) => {
+        if (!row || !row.id) return;
+        if (pushed[row.id] === hash(row)) return;
+        rows.push({ id: row.id, kind: k, data: row });
+      });
+    });
+    if (!rows.length) return 0;
+    let ok = 0;
+    for (let i = 0; i < rows.length; i += 100) {
+      const chunk = rows.slice(i, i + 100);
+      const res = await rpc("app_push", { p_rows: chunk });
+      const rejected = (res && res.rejected) || [];
+      chunk.forEach((c) => { if (rejected.indexOf(c.id) === -1) { pushed[c.id] = hash(c.data); ok++; } });
+      if (rejected.length) console.warn("sync: صفوف لم يُسمح بها", rejected);
+    }
+    return ok;
+  }
+
   async function tick() {
-    if (busy) return;
+    if (!enabled || !token || busy) return;
     busy = true;
     try { await push(); await pull(); lastOk = new Date().toISOString(); lastError = null; }
     catch (e) { lastError = e.message; console.warn("sync:", e.message); }
-    finally { busy = false; try { badge(); } catch (_) {} }
+    finally { busy = false; badge(); }
   }
 
-
-  // مؤشر صغير لحالة السحابة
   function badge() {
     if (!enabled || typeof document === "undefined") return;
     let el = document.getElementById("cloudBadge");
@@ -151,26 +197,28 @@
       el.style.cssText = "position:fixed;bottom:8px;inset-inline-start:8px;z-index:9999;font:12px/1.6 system-ui,sans-serif;padding:2px 8px;border-radius:999px;background:#0003;color:#fff;pointer-events:none";
       document.body.appendChild(el);
     }
-    el.textContent = lastError ? "☁ بلا اتصال" : "☁ متزامن";
-    el.style.background = lastError ? "rgba(180,30,30,.75)" : "rgba(20,120,70,.75)";
+    el.textContent = !signedIn() ? "☁ غير مسجّل" : (lastError ? "☁ بلا اتصال" : "☁ متزامن");
+    el.style.background = !signedIn() ? "rgba(90,90,90,.8)" : (lastError ? "rgba(180,30,30,.75)" : "rgba(20,120,70,.75)");
   }
-  let lastError = null, lastOk = null;
-  async function start() {
-    if (!enabled) return;
-    try { await restore(); } catch (e) {}
-    try { await pull(); } catch (e) { lastError = e.message; console.warn("sync start:", e.message); }
+
+  async function boot() {
+    if (!enabled) return null;
+    const u = await restore();
+    if (!u) { badge(); return null; }
+    try { await pull(); } catch (e) { lastError = e.message; }
+    if (timer) clearInterval(timer);
     timer = setInterval(tick, 12000);
     window.addEventListener("online", tick);
-    if (typeof document !== "undefined") {
-      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge);
-      else badge();
-    }
+    badge();
+    return u;
   }
+
   function stop() { if (timer) clearInterval(timer); timer = null; }
 
   global.Sync = {
-    enabled, start, stop, tick, push, pull,
-    signIn, signUp, signOut, restore, currentUser,
-    status() { return { enabled, signedIn: !!session, lastPull, lastError, lastOk }; }
+    enabled, boot, stop, tick, push, pull,
+    login, register, createUser, setActive, createInvite, changePassword, logout,
+    hasAdmin, current, signedIn,
+    status() { return { enabled, signedIn: signedIn(), user: me, lastError, lastOk }; }
   };
 })(typeof window !== "undefined" ? window : globalThis);
