@@ -74,6 +74,7 @@
 
   async function login(email, password) {
     const r = await rpc("app_login", { p_email: email, p_password: password });
+    if (!r || r.ok === false) throw new Error((r && r.error) || "تعذر الدخول.");
     setToken(r.token);
     await adopt(r.user);
     await pull();
