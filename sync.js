@@ -147,19 +147,22 @@
     const rows = await rpc("app_pull");
     if (!Array.isArray(rows)) return 0;
     const db = global.Store.exportAll();
-    let changed = 0;
-    const seen = {};
+    const fresh = {};
+    Object.keys(COLL).forEach((k) => { fresh[k] = []; });
     rows.forEach((r) => {
       const coll = COLL[r.kind];
       if (!coll) return;
-      const list = db[coll] || (db[coll] = []);
-      const i = list.findIndex((x) => x.id === r.id);
-      const h = hash(r.data);
-      if (i === -1) { list.push(r.data); changed++; }
-      else if (hash(list[i]) !== h) { list[i] = r.data; changed++; }
-      seen[r.id] = h;
+      fresh[coll].push(r.data);
+      pushed[r.id] = hash(r.data);
     });
-    pushed = Object.assign({}, pushed, seen);
+    // الخادم هو المرجع: نستبدل ما نراه بما يسمح به الخادم، فما حُذف أو أُخفي يختفي من الجهاز
+    let changed = false;
+    Object.keys(COLL).forEach((k) => {
+      const before = JSON.stringify(db[k] || []);
+      const after = JSON.stringify(fresh[k]);
+      if (before !== after) changed = true;
+      db[k] = fresh[k];
+    });
     if (changed) {
       global.Store.importAll(db, false);
       if (typeof global.render === "function") global.render();
