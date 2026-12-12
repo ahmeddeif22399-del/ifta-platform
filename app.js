@@ -60,6 +60,7 @@
     const authed = !!u;
     // أول تشغيل: لا حسابات بعد، فالصفحة الوحيدة هي التهيئة
     const cloud = !!(window.Sync && Sync.enabled);
+    if (cloud && !(Sync.signedIn && Sync.signedIn()) && !["login", "register", "about", "setup"].includes(name)) { go("login"); return; }
     if (!cloud && !Store.users().length && name !== "setup") { location.hash = "#/setup"; return; }
     const publicRoutes = ["login", "register", "about", "setup"];
     if (!authed && !publicRoutes.includes(name)) { go("login"); return; }
@@ -104,6 +105,7 @@
       if (window.Sync && Sync.enabled) {
         const me = await Sync.boot();
         if (!me) {
+          try { Store.resetAll(); } catch (e) {}   // لا بيانات محلية بدون جلسة
           const has = await Sync.hasAdmin();
           const want = has ? "#/login" : "#/setup";
           if (location.hash !== want) location.hash = want;
