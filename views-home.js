@@ -107,7 +107,7 @@
     const pending = Store.fatwas().filter((f) => f.status === "pending_approval");
     const obs = Store.observations();
     return head + `
-    <div class="section-title"><h2>حالة البرنامج</h2><div class="rule"></div></div>
+    <div class="section-title"><h2>${UI.esc(I18N.t("home.status"))}</h2><div class="rule"></div></div>
     <div class="grid cols-3">
       ${statCard("الحسابات", UI.ar(users.length), "مفتٍ: " + UI.ar(users.filter(x => x.role === "mufti").length) + " · راصد: " + UI.ar(users.filter(x => x.role === "observer").length) + " · مستفتٍ: " + UI.ar(users.filter(x => x.role === "asker").length))}
       ${statCard("الأسئلة", UI.ar(qs.length), "مفتوحة: " + UI.ar(qs.filter(q => q.status !== "answered").length))}
@@ -128,7 +128,7 @@
       </div>` : ""}
     <div class="grid cols-2" style="margin-top:1rem">
       <div class="card">
-        <h3>خطوات التشغيل</h3>
+        <h3>${UI.esc(I18N.t("home.steps"))}</h3>
         <ol class="small" style="margin:0;padding-inline-start:1.1rem">
           <li>افتح حسابات المفتين والراصدين من لوحة الإدارة (بدعوة).</li>
           <li>أعلن رابط المنصة للمستفتين؛ التسجيل العام مفتوح لهم.</li>
@@ -138,7 +138,7 @@
         </ol>
       </div>
       <div class="card">
-        <h3>روابط سريعة</h3>
+        <h3>${UI.esc(I18N.t("home.links"))}</h3>
         <div class="btn-row">
           <a class="btn ghost" href="#/admin">إدارة الحسابات</a>
           <a class="btn ghost" href="#/queue">طابور الأسئلة</a>

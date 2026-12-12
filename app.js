@@ -29,11 +29,16 @@
   function go(path) { location.hash = "#/" + path.replace(/^#?\/?/, ""); }
   window.go = go;
 
+  const navLabels = () => ({
+    home: I18N.t("nav.home"), admin: I18N.t("nav.admin"), queue: I18N.t("nav.queue"),
+    observe: I18N.t("nav.observe"), results: I18N.t("nav.results"), training: I18N.t("nav.training"),
+    tools: I18N.t("nav.tools"), bank: I18N.t("nav.bank"), ask: I18N.t("nav.ask"), myquestions: I18N.t("nav.myquestions")
+  });
   const NAV = {
-    asker: [["home", "الرئيسية"], ["ask", "اسأل سؤالك"], ["myquestions", "أسئلتي"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"], ["bank", "بنك الفتاوى"]],
-    mufti: [["home", "الرئيسية"], ["queue", "الأسئلة الواردة"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"], ["bank", "بنك الفتاوى"]],
-    observer: [["home", "الرئيسية"], ["observe", "الرصد"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"], ["bank", "بنك الفتاوى"]],
-    admin: [["home", "الرئيسية"], ["admin", "لوحة الإدارة"], ["queue", "طابور الأسئلة"], ["observe", "الرصد"], ["results", "النتائج والتصدير"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"], ["bank", "بنك الفتاوى"]]
+    asker: ["home", "ask", "myquestions", "training", "tools", "bank"],
+    mufti: ["home", "queue", "training", "tools", "bank"],
+    observer: ["home", "observe", "training", "tools", "bank"],
+    admin: ["home", "admin", "queue", "observe", "results", "training", "tools", "bank"]
   };
 
   function renderChrome() {
@@ -43,13 +48,15 @@
     const chip = document.getElementById("userchip");
     if (!u) { bar.hidden = true; return; }
     bar.hidden = false;
-    document.getElementById("orgName").textContent = (Store.settings().orgName || CFG.orgName);
+    document.getElementById("orgName").textContent = I18N.t("app.name", Store.settings().orgName || CFG.orgName);
     const cur = parseHash()[0];
+    const L = navLabels();
     nav.innerHTML = (NAV[u.role] || NAV.asker)
-      .map(([r, label]) => `<a href="#/${r}" class="${cur === r || (r === "training" && cur.startsWith("unit")) || (r === "training" && cur.startsWith("session")) || (r === "training" && cur.startsWith("test")) ? "on" : ""}">${UI.esc(label)}</a>`)
+      .map((r) => `<a href="#/${r}" class="${cur === r || (r === "training" && cur.startsWith("unit")) || (r === "training" && cur.startsWith("session")) || (r === "training" && cur.startsWith("test")) ? "on" : ""}">${UI.esc(L[r] || r)}</a>`)
       .join("");
-    chip.innerHTML = `<span class="who">${UI.esc(u.name)} · ${UI.esc(UI.ROLE[u.role])}</span>
-      <button type="button" data-act="logout">خروج</button>`;
+    chip.innerHTML = `<span class="who">${UI.esc(u.name)} · ${UI.esc(I18N.t("role." + u.role, UI.ROLE[u.role]))}</span>
+      <button type="button" data-act="lang">${UI.esc(I18N.t("lang.switch"))}</button>
+      <button type="button" data-act="logout">${UI.esc(I18N.t("action.logout"))}</button>`;
   }
 
   // ---------- التشغيل ----------
@@ -89,6 +96,7 @@
     if (!t) return;
     const act = t.dataset.act;
     try {
+      if (act === "lang") { I18N.toggle(); return; }
       if (act === "logout") { Store.logout(); go("login"); render(); return; }
       if (act === "reload") { render(); return; }
       const h = window.Actions && window.Actions[act];

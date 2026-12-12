@@ -25,13 +25,13 @@
           <h3 style="margin:0">${esc(f.title)}</h3>
           <span class="tag">${esc(f.category || "عام")}</span>
         </div>
-        <p class="small muted" style="margin:.4rem 0 .2rem"><b>السؤال:</b> ${esc(f.question)}</p>
-        <div class="fatwa-sec"><span class="k">الحكم</span><div class="v">${esc(f.ruling)}</div></div>
-        ${f.evidence ? `<div class="fatwa-sec"><span class="k">المسوغات</span><div class="v">${esc(f.evidence)}</div></div>` : ""}
-        ${f.conditions ? `<div class="fatwa-sec"><span class="k">القيود والشروط</span><div class="v">${esc(f.conditions)}</div></div>` : ""}
-        ${f.sources ? `<div class="fatwa-sec"><span class="k">المصادر</span><div class="v">${esc(f.sources)}</div></div>` : ""}
+        <p class="small muted" style="margin:.4rem 0 .2rem"><b>${UI.esc(I18N.t("bank.question"))}:</b> ${esc(f.question)}</p>
+        <div class="fatwa-sec"><span class="k">${UI.esc(I18N.t("bank.ruling"))}</span><div class="v">${esc(f.ruling)}</div></div>
+        ${f.evidence ? `<div class="fatwa-sec"><span class="k">${UI.esc(I18N.t("bank.evidence"))}</span><div class="v">${esc(f.evidence)}</div></div>` : ""}
+        ${f.conditions ? `<div class="fatwa-sec"><span class="k">${UI.esc(I18N.t("bank.conditions"))}</span><div class="v">${esc(f.conditions)}</div></div>` : ""}
+        ${f.sources ? `<div class="fatwa-sec"><span class="k">${UI.esc(I18N.t("bank.sources"))}</span><div class="v">${esc(f.sources)}</div></div>` : ""}
         <p class="small muted" style="margin:.5rem 0 0">
-          ${f.mufti ? "المفتي: " + esc(f.mufti) + " · " : ""}
+          ${f.mufti ? I18N.t("bank.mufti") + ": " + esc(f.mufti) + " · " : ""}
           ${f.level ? esc(f.level) + " · " : ""}
           ${UI.fmtDate(f.published_at, false)}
         </p>
@@ -42,28 +42,28 @@
     return {
       html: `
       <div class="card hero">
-        <h1>بنك الفتاوى</h1>
-        <p class="small">فتاوى معتمدة تُنشر بلا اسم السائل وبصياغة عامة للسؤال، للانتفاع بها.</p>
+        <h1>${UI.esc(I18N.t("bank.title"))}</h1>
+        <p class="small">${UI.esc(I18N.t("bank.sub"))}</p>
       </div>
       <div class="card" style="margin-top:1rem">
-        <label class="f" for="bankQ">ابحث في الفتاوى</label>
+        <label class="f" for="bankQ">${UI.esc(I18N.t("bank.search"))}</label>
         <div class="btn-row" style="gap:.5rem">
-          <input id="bankQ" type="search" placeholder="كلمة في السؤال أو الحكم أو التصنيف…" style="flex:1;min-width:200px">
-          <button class="btn" type="button" id="bankGo">بحث</button>
+          <input id="bankQ" type="search" placeholder="${UI.esc(I18N.t("bank.placeholder"))}" style="flex:1;min-width:200px">
+          <button class="btn" type="button" id="bankGo">${UI.esc(I18N.t("action.search"))}</button>
         </div>
         <p class="small muted" style="margin:.5rem 0 0">الأداة تساعد، والفتوى للمفتي. هذه الصفحة للقراءة فقط ولا تحتوي أي بيانات عن السائلين.</p>
       </div>
-      <div id="bankList" style="margin-top:.6rem"><div class="card tight"><span class="small muted">جارٍ التحميل…</span></div></div>`,
+      <div id="bankList" style="margin-top:.6rem"><div class="card tight"><span class="small muted">${UI.esc(I18N.t("bank.loading"))}</span></div></div>`,
       mount() {
         const list = document.getElementById("bankList");
         const input = document.getElementById("bankQ");
         const run = async () => {
-          list.innerHTML = `<div class="card tight"><span class="small muted">جارٍ التحميل…</span></div>`;
+          list.innerHTML = `<div class="card tight"><span class="small muted">${UI.esc(I18N.t("bank.loading"))}</span></div>`;
           try {
             const rows = await fetchFatwas(input.value.trim());
             list.innerHTML = rows.length
-              ? `<p class="small muted">${UI.ar(rows.length)} فتوى منشورة</p>` + rows.map(card).join("")
-              : `<div class="card tight"><span class="small muted">لا فتاوى منشورة بعد.</span></div>`;
+              ? `<p class="small muted">${UI.ar(rows.length)} ${UI.esc(I18N.t("bank.count"))}</p>` + rows.map(card).join("")
+              : `<div class="card tight"><span class="small muted">${UI.esc(I18N.t("bank.empty"))}</span></div>`;
           } catch (e) {
             list.innerHTML = `<div class="card tight"><span class="small muted">${esc(e.message)}</span></div>`;
           }

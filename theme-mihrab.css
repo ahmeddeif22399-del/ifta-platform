@@ -442,3 +442,16 @@ hr{border:0; border-top:1px solid var(--line-2)}
   .userchip{justify-self:end; max-width:100%}
   .userchip .who{max-width:60vw}
 }
+
+/* ---------- اتجاه لاتيني (LTR) ---------- */
+html[dir="ltr"] body{letter-spacing:0}
+html[dir="ltr"] .topbar-in{grid-template-areas:"brand chip" "nav nav"}
+html[dir="ltr"] .userchip{justify-self:end}
+html[dir="ltr"] .hero, html[dir="ltr"] .card, html[dir="ltr"] p, html[dir="ltr"] h1,
+html[dir="ltr"] h2, html[dir="ltr"] h3{text-align:left}
+html[dir="ltr"] .spread{flex-direction:row}
+html[dir="ltr"] .btn-row{flex-direction:row}
+html[dir="ltr"] table{direction:ltr}
+@media(max-width:480px){
+  html[dir="ltr"] .topbar-in{grid-template-areas:"brand brand" "nav nav" "chip chip"}
+}

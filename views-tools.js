@@ -52,12 +52,12 @@
     return {
       html: `
       <div class="card hero">
-        <h1>أدوات مساعدة</h1>
-        <p class="small">أدوات خارجية تعين على خطوات العمل: التحقق، والأصل العلمي، والقراءة، والصياغة، والترجمة.</p>
+        <h1>${UI.esc(I18N.t("tools.title"))}</h1>
+        <p class="small">${UI.esc(I18N.t("tools.sub"))}</p>
       </div>
 
       <div class="card tight" style="margin-top:1rem;background:var(--sand-2);border-color:var(--line)">
-        <p class="small" style="margin:0"><b>الأداة تساعد، والفتوى للمفتي.</b> لا يُنقل حكم من أداة، ولا يُعتمد قول بلا أصل تتحقق منه.</p>
+        <p class="small" style="margin:0"><b>${UI.esc(I18N.t("tools.warn"))}</b> ${UI.esc(I18N.t("tools.warn.note"))}</p>
       </div>
 
       <div class="grid cols-2" style="margin-top:1rem;gap:.8rem">
@@ -68,16 +68,16 @@
               <span class="tag" style="direction:ltr">${UI.esc(t.name)}</span>
             </div>
             <p class="small muted" style="margin:0">${UI.esc(t.line)}</p>
-            <p class="small" style="margin:0"><b>الخطوة التي تخدمها:</b> ${UI.esc(t.step)}</p>
-            <p class="small" style="margin:.2rem 0 0;color:var(--gold)">الأداة تساعد، والفتوى للمفتي.</p>
+            <p class="small" style="margin:0"><b>${UI.esc(I18N.t("tools.step"))}</b> ${UI.esc(t.step)}</p>
+            <p class="small" style="margin:.2rem 0 0;color:var(--gold)">${UI.esc(I18N.t("tools.warn"))}</p>
             <div class="btn-row" style="margin-top:.4rem">
-              <a class="btn ghost sm" href="${t.url}" target="_blank" rel="noopener noreferrer">افتح ${UI.esc(t.name)} ↗</a>
+              <a class="btn ghost sm" href="${t.url}" target="_blank" rel="noopener noreferrer">${UI.esc(I18N.t("tools.open"))} ${UI.esc(t.name)} ↗</a>
             </div>
           </div>`).join("")}
       </div>
 
       <div class="card tight" style="margin-top:1rem">
-        <p class="small muted" style="margin:0">كل أداة تفتح في تبويب جديد خارج المنصة. لا تُرسل إلى أي أداة بيانات المستفتي أو ما يعرّف به.</p>
+        <p class="small muted" style="margin:0">${UI.esc(I18N.t("tools.privacy"))}</p>
       </div>`
     };
   };

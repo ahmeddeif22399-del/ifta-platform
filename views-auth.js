@@ -9,14 +9,14 @@
     return {
       html: `
       <div class="card hero">
-        <h1>${UI.esc(window.APP_CONFIG.orgName)}</h1>
+        <h1>${UI.esc(I18N.t("app.name"))}</h1>
         <p class="small" style="max-width:60ch">${UI.esc(window.APP_CONFIG.orgSub)}</p>
       </div>
       <div class="card stack" style="margin-top:1rem">
-        <h2>تهيئة أولى</h2>
-        <p class="muted">لم يُنشأ أي حساب بعد. أنشئ حساب المدرب/الباحث (صاحب البرنامج) أولًا؛ منه تُفتح حسابات المفتين والراصدين، ويُدار البرنامج والرصد والنتائج.</p>
+        <h2>${UI.esc(I18N.t("setup.title"))}</h2>
+        <p class="muted">${UI.esc(I18N.t("setup.note"))}</p>
         <form id="fSetup">
-          <label class="f" for="sName">الاسم الكامل</label>
+          <label class="f" for="sName">${UI.esc(I18N.t("setup.name"))}</label>
           <input id="sName" type="text" autocomplete="name" placeholder="أحمد ضيف السيد ضيف">
           <label class="f" for="sEmail">البريد الإلكتروني</label>
           <input id="sEmail" type="email" autocomplete="email" placeholder="name@example.com">
@@ -24,7 +24,7 @@
           <input id="sPass" type="password" autocomplete="new-password">
           <label class="f" for="sPass2">تأكيد كلمة المرور</label>
           <input id="sPass2" type="password" autocomplete="new-password">
-          <div class="btn-row" style="margin-top:1rem"><button class="btn" type="submit">إنشاء الحساب والبدء</button></div>
+          <div class="btn-row" style="margin-top:1rem"><button class="btn" type="submit">${UI.esc(I18N.t("setup.create"))}</button></div>
         </form>
       </div>`,
       mount() {
@@ -50,24 +50,25 @@
       html: `
       <div class="grid cols-2" style="align-items:start">
         <div class="card hero">
-          <h1>${UI.esc(window.APP_CONFIG.orgName)}</h1>
-          <p>${UI.esc(window.APP_CONFIG.orgSub)}</p>
+          <h1>${UI.esc(I18N.t("app.name"))}</h1>
+          <p>${UI.esc(I18N.t("app.sub"))}</p>
           <p class="small muted">منصة إفتاء تدريبية: يسأل المستفتي، ويجيب المفتي بفتوى، ويعتمدها الباحث، ويُرصد الأداء على بطاقة المهارات، وتُستخرج النتائج من المنصة نفسها.</p>
         </div>
         <div class="card">
-          <h2>الدخول</h2>
+          <h2>${UI.esc(I18N.t("login.title"))}</h2>
           <form id="fLogin">
-            <label class="f" for="lEmail">البريد الإلكتروني</label>
+            <label class="f" for="lEmail">${UI.esc(I18N.t("login.email"))}</label>
             <input id="lEmail" type="email" autocomplete="username">
-            <label class="f" for="lPass">كلمة المرور</label>
+            <label class="f" for="lPass">${UI.esc(I18N.t("login.password"))}</label>
             <input id="lPass" type="password" autocomplete="current-password">
             <div class="btn-row" style="margin-top:1rem">
-              <button class="btn" type="submit">دخول</button>
-              <a class="btn ghost" href="#/register">حساب جديد</a>
+              <button class="btn" type="submit">${UI.esc(I18N.t("action.login"))}</button>
+              <a class="btn ghost" href="#/register">${UI.esc(I18N.t("login.new"))}</a>
             </div>
           </form>
           <div class="divider"></div>
-          <p class="small muted">حسابات المفتين والراصدين تُفتح بدعوة من إدارة البرنامج. المستفتي يسجّل بنفسه.</p>
+          <p class="small muted">${UI.esc(I18N.t("login.note"))}</p>
+          <p class="small"><a href="#/bank">${UI.esc(I18N.t("login.bank"))}</a> · <a href="#" data-act="lang">${UI.esc(I18N.t("lang.switch"))}</a></p>
         </div>
       </div>`,
       mount() {
