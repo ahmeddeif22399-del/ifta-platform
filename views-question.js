@@ -131,6 +131,21 @@
             <button class="btn danger" type="button" data-act="reject">إعادة للمفتي</button>
           </div>
         </div>`;
+      } else if (f && f.status === "sent") {
+        approveBox = `
+        <div class="card" style="margin-top:1rem">
+          <h2>بنك الفتاوى</h2>
+          <p class="small muted">النشر يدوي وبمعاينة. اكتب صياغة عامة للسؤال؛ كلام السائل نفسه لا يُنشر أبدًا، ولا يُنشر أي حقل يخصه.</p>
+          <label class="f" for="pTitle">عنوان الفتوى المنشورة</label>
+          <input id="pTitle" type="text" placeholder="مثال: حكم بيع نقاط الولاء">
+          <label class="f" for="pQuestion">السؤال بصياغة عامة (إلزامي — ٢٠ حرفًا على الأقل)</label>
+          <textarea id="pQuestion" rows="3" placeholder="يُعاد صوغ الواقعة عمومًا بلا تفاصيل تعرّف بالسائل."></textarea>
+          <div class="btn-row" style="margin-top:.6rem">
+            <button class="btn" type="button" data-act="publishFatwa" data-fid="${f.id}">انشر في بنك الفتاوى</button>
+            <button class="btn ghost" type="button" data-act="unpublishFatwa" data-fid="${f.id}">إلغاء النشر</button>
+          </div>
+          <p class="small muted">النسخة المنشورة مجمّدة؛ أي تعديل لاحق يتطلب إعادة نشر صريحة.</p>
+        </div>`;
       } else if (!f) {
         approveBox = `
         <div class="card" style="margin-top:1rem">
@@ -222,6 +237,22 @@
     Store.approveFatwa(id, false);
     UI.toast("أُعيدت للمفتي.");
     render();
+  };
+  A.publishFatwa = async function (el) {
+    const fid = el.dataset.fid;
+    const title = (document.getElementById("pTitle") || {}).value || "";
+    const q = (document.getElementById("pQuestion") || {}).value || "";
+    if (!window.Sync || !Sync.rpc) return UI.toast("المزامنة غير متاحة.");
+    try {
+      const r = await Sync.rpc("app_publish_fatwa", { p_fatwa_id: fid, p_title: title, p_public_question: q });
+      UI.toast(r && r.republished ? "أُعيد النشر — النسخة " + UI.ar(r.version) + "." : "نُشرت الفتوى في بنك الفتاوى.", 5000);
+    } catch (e) { UI.toast(e.message, 5000); }
+  };
+  A.unpublishFatwa = async function (el) {
+    const fid = el.dataset.fid;
+    if (!window.Sync || !Sync.rpc) return UI.toast("المزامنة غير متاحة.");
+    try { await Sync.rpc("app_unpublish_fatwa", { p_fatwa_id: fid }); UI.toast("أُلغي النشر."); }
+    catch (e) { UI.toast(e.message, 5000); }
   };
   A.followup = function () {
     const id = location.hash.split("/").pop();

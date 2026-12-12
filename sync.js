@@ -228,7 +228,7 @@
   function stop() { if (timer) clearInterval(timer); timer = null; }
 
   global.Sync = {
-    enabled, boot, stop, tick, push, pull,
+    enabled, boot, stop, tick, push, pull, rpc,
     login, register, createUser, setActive, createInvite, changePassword, logout,
     hasAdmin, current, signedIn,
     status() { return { enabled, signedIn: signedIn(), user: me, lastError, lastOk }; }

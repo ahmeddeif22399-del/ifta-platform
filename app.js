@@ -30,10 +30,10 @@
   window.go = go;
 
   const NAV = {
-    asker: [["home", "الرئيسية"], ["ask", "اسأل سؤالك"], ["myquestions", "أسئلتي"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"]],
-    mufti: [["home", "الرئيسية"], ["queue", "الأسئلة الواردة"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"]],
-    observer: [["home", "الرئيسية"], ["observe", "الرصد"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"]],
-    admin: [["home", "الرئيسية"], ["admin", "لوحة الإدارة"], ["queue", "طابور الأسئلة"], ["observe", "الرصد"], ["results", "النتائج والتصدير"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"]]
+    asker: [["home", "الرئيسية"], ["ask", "اسأل سؤالك"], ["myquestions", "أسئلتي"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"], ["bank", "بنك الفتاوى"]],
+    mufti: [["home", "الرئيسية"], ["queue", "الأسئلة الواردة"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"], ["bank", "بنك الفتاوى"]],
+    observer: [["home", "الرئيسية"], ["observe", "الرصد"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"], ["bank", "بنك الفتاوى"]],
+    admin: [["home", "الرئيسية"], ["admin", "لوحة الإدارة"], ["queue", "طابور الأسئلة"], ["observe", "الرصد"], ["results", "النتائج والتصدير"], ["training", "البرنامج التدريبي"], ["tools", "أدوات مساعدة"], ["bank", "بنك الفتاوى"]]
   };
 
   function renderChrome() {
@@ -60,10 +60,11 @@
     const authed = !!u;
     // أول تشغيل: لا حسابات بعد، فالصفحة الوحيدة هي التهيئة
     const cloud = !!(window.Sync && Sync.enabled);
-    if (cloud && !(Sync.signedIn && Sync.signedIn()) && !["login", "register", "about", "setup"].includes(name)) { go("login"); return; }
+    if (cloud && !(Sync.signedIn && Sync.signedIn()) && !["bank", "login", "register", "about", "setup"].includes(name)) { go("login"); return; }
     if (!cloud && !Store.users().length && name !== "setup") { location.hash = "#/setup"; return; }
     const publicRoutes = ["login", "register", "about", "setup"];
-    if (!authed && !publicRoutes.includes(name)) { go("login"); return; }
+    const openRoutes = ["bank", "login", "register", "about", "setup"];
+    if (!authed && !openRoutes.includes(name)) { go("login"); return; }
     if (authed && publicRoutes.includes(name)) { go("home"); return; }
     renderChrome();
     const view = window.Views[name] || window.Views.home;
@@ -108,7 +109,8 @@
           try { Store.resetAll(); } catch (e) {}   // لا بيانات محلية بدون جلسة
           const has = await Sync.hasAdmin();
           const want = has ? "#/login" : "#/setup";
-          if (location.hash !== want) location.hash = want;
+          const here = (location.hash || "").replace(/^#\/?/, "").split("/")[0];
+          if (here !== "bank" && location.hash !== want) location.hash = want;
           render();
           return;
         }
