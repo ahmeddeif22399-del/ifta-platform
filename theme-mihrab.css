@@ -428,3 +428,17 @@ hr{border:0; border-top:1px solid var(--line-2)}
   .card.hero{background:#fff; color:#000}
   .card.hero h1,.card.hero p{color:#000}
 }
+
+/* ---------- تصحيح الرأس على الجوال (٤٨٠ بكسل وأقل) ---------- */
+@media(max-width:480px){
+  .topbar-in{
+    grid-template-areas:"brand brand" "nav nav" "chip chip";
+    row-gap:.35rem;
+    padding:.5rem .7rem .55rem;
+  }
+  .brand-mini{white-space:normal; line-height:1.35}
+  .nav{flex-wrap:wrap; overflow-x:visible; row-gap:.3rem; column-gap:.25rem}
+  .nav a{font-size:.85rem; padding:.28rem .55rem}
+  .userchip{justify-self:end; max-width:100%}
+  .userchip .who{max-width:60vw}
+}
