@@ -66,11 +66,19 @@
     if (global.Store && global.Store.adoptUser) global.Store.adoptUser(u);
   }
 
+  function startTimer() {
+    if (timer) return;
+    timer = setInterval(tick, 12000);
+    window.addEventListener("online", tick);
+  }
+
   async function login(email, password) {
     const r = await rpc("app_login", { p_email: email, p_password: password });
     setToken(r.token);
     await adopt(r.user);
     await pull();
+    startTimer();
+    badge();
     return me;
   }
 
@@ -82,6 +90,8 @@
     setToken(r.token);
     await adopt(r.user);
     await pull();
+    startTimer();
+    badge();
     return me;
   }
 
@@ -206,9 +216,7 @@
     const u = await restore();
     if (!u) { badge(); return null; }
     try { await pull(); } catch (e) { lastError = e.message; }
-    if (timer) clearInterval(timer);
-    timer = setInterval(tick, 12000);
-    window.addEventListener("online", tick);
+    startTimer();
     badge();
     return u;
   }
