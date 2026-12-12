@@ -91,11 +91,11 @@
     Store.setSettings({ registration: Object.assign({}, s.registration, { askersOpen: !s.registration.askersOpen }) });
     UI.toast("تم التغيير."); render();
   };
-  A.invite = function (el) {
-    const inv = Store.createInvite(el.dataset.role);
+  A.invite = async function (el) {
+    const inv = await Store.createInvite(el.dataset.role);
     UI.toast("رمز الدعوة: " + inv.code, 6000); render();
   };
-  A.toggleUser = function (el) {
+  A.toggleUser = async function (el) {
     Store.setUserActive(el.dataset.id, el.dataset.active === "1");
     UI.toast("تم التغيير."); render();
   };

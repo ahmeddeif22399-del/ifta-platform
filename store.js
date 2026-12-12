@@ -105,8 +105,28 @@
     return u || null;
   }
 
+
+  // ---- تبنّي جلسة سحابية ----
+  function adoptUser(u) {
+    if (!u || !u.id) return null;
+    const d = load();
+    let row = d.users.find((x) => x.id === u.id);
+    const clean = { id: u.id, name: u.name, role: u.role, code: u.code || null, active: u.active !== false };
+    if (!row) d.users.push(Object.assign({ createdAt: nowISO() }, clean));
+    else Object.assign(row, clean);
+    session = { userId: u.id, at: nowISO() };
+    persistSession();
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+    return current();
+  }
+
   // ---- المصادقة ----
   async function register({ name, email, password, role, inviteCode }) {
+    if (global.Sync && global.Sync.enabled) {
+      const u = await global.Sync.register({ name, email, password, role, inviteCode });
+      audit("register", { role });
+      return u;
+    }
     const d = load();
     name = (name || "").trim();
     email = (email || "").trim().toLowerCase();
@@ -143,6 +163,11 @@
   }
 
   async function login(email, password) {
+    if (global.Sync && global.Sync.enabled) {
+      const u = await global.Sync.login(email, password);
+      audit("login");
+      return u;
+    }
     const d = load();
     const u = d.users.find((x) => x.email === (email || "").trim().toLowerCase());
     if (!u) throw new Error("لا يوجد حساب بهذا البريد.");
@@ -154,9 +179,17 @@
     audit("login");
     return u;
   }
-  function logout() { session = null; persistSession(); }
+  function logout() {
+    session = null; persistSession();
+    if (global.Sync && global.Sync.enabled) { try { global.Sync.logout(); } catch (e) {} }
+  }
 
   async function changePassword(oldPass, newPass) {
+    if (global.Sync && global.Sync.enabled) {
+      await global.Sync.changePassword(oldPass, newPass);
+      audit("change-password");
+      return;
+    }
     const u = current();
     if (!u) throw new Error("لا جلسة.");
     const h = await hashPassword(oldPass || "", u.salt);
@@ -172,6 +205,11 @@
   function userById(id) { return load().users.find((u) => u.id === id) || null; }
   function usersByRole(role) { return load().users.filter((u) => u.role === role && u.active !== false); }
   async function createUser({ name, email, password, role }) {
+    if (global.Sync && global.Sync.enabled) {
+      const u = await global.Sync.createUser({ name, email, password, role });
+      audit("admin-create-user", { role });
+      return u;
+    }
     const d = load();
     email = (email || "").trim().toLowerCase();
     if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("البريد الإلكتروني غير صحيح.");
@@ -183,10 +221,20 @@
     return u;
   }
   function setUserActive(id, active) {
+    if (global.Sync && global.Sync.enabled) {
+      const local = userById(id);
+      if (local) { local.active = !!active; }
+      global.Sync.setActive(id, active).catch((e) => console.warn("setActive:", e.message));
+      audit("user-active", { id, active });
+      return;
+    }
     const u = userById(id); if (!u) return;
     u.active = !!active; save(); audit("user-active", { id, active });
   }
   function createInvite(role) {
+    if (global.Sync && global.Sync.enabled) {
+      return global.Sync.createInvite(role);
+    }
     const d = load();
     const code = "INV-" + Math.random().toString(36).slice(2, 7).toUpperCase();
     const inv = { code, role, createdAt: nowISO(), usedBy: null, usedAt: null };
@@ -381,7 +429,7 @@
   function resetAll() { DB = blank(); save(); session = null; persistSession(); }
 
   global.Store = {
-    init() { load(); return restoreSession(); },
+    init() { load(); return restoreSession(); }, adoptUser,
     current, login, logout, register, changePassword,
     users, userById, usersByRole, createUser, setUserActive, createInvite, invites,
     createQuestion, questions, questionById, assignQuestion, messages, addMessage,

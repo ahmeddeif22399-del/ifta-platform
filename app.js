@@ -59,7 +59,8 @@
     const name = parts[0];
     const authed = !!u;
     // أول تشغيل: لا حسابات بعد، فالصفحة الوحيدة هي التهيئة
-    if (!Store.users().length && name !== "setup") { location.hash = "#/setup"; return; }
+    const cloud = !!(window.Sync && Sync.enabled);
+    if (!cloud && !Store.users().length && name !== "setup") { location.hash = "#/setup"; return; }
     const publicRoutes = ["login", "register", "about", "setup"];
     if (!authed && !publicRoutes.includes(name)) { go("login"); return; }
     if (authed && publicRoutes.includes(name)) { go("home"); return; }
@@ -100,7 +101,16 @@
     try {
       Store.init();
       await loadData();
-      if (window.Sync && Sync.enabled) { Sync.start().catch((e) => console.warn("sync start:", e.message)); }
+      if (window.Sync && Sync.enabled) {
+        const me = await Sync.boot();
+        if (!me) {
+          const has = await Sync.hasAdmin();
+          const want = has ? "#/login" : "#/setup";
+          if (location.hash !== want) location.hash = want;
+          render();
+          return;
+        }
+      }
       if (!Store.users().length) {
         if (location.hash !== "#/setup") { location.hash = "#/setup"; }
         else { render(); }
