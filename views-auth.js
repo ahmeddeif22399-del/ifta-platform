@@ -52,7 +52,7 @@
         <div class="card hero">
           <h1>${UI.esc(I18N.t("app.name"))}</h1>
           <p>${UI.esc(I18N.t("app.sub"))}</p>
-          <p class="small muted">منصة إفتاء تدريبية: يسأل المستفتي، ويجيب المفتي بفتوى، ويعتمدها الباحث، ويُرصد الأداء على بطاقة المهارات، وتُستخرج النتائج من المنصة نفسها.</p>
+          <p class="small muted">${UI.esc(I18N.t("login.hero"))}</p>
         </div>
         <div class="card">
           <h2>${UI.esc(I18N.t("login.title"))}</h2>

@@ -211,7 +211,8 @@
       el.style.cssText = "position:fixed;bottom:8px;inset-inline-start:8px;z-index:9999;font:12px/1.6 system-ui,sans-serif;padding:2px 8px;border-radius:999px;background:#0003;color:#fff;pointer-events:none";
       document.body.appendChild(el);
     }
-    el.textContent = !signedIn() ? "☁ غير مسجّل" : (lastError ? "☁ بلا اتصال" : "☁ متزامن");
+    const T = (k, f) => (window.I18N ? I18N.t(k, f) : f);
+    el.textContent = !signedIn() ? T("sync.guest", "☁ غير مسجّل") : (lastError ? T("sync.offline", "☁ بلا اتصال") : T("sync.live", "☁ متزامن"));
     el.style.background = !signedIn() ? "rgba(90,90,90,.8)" : (lastError ? "rgba(180,30,30,.75)" : "rgba(20,120,70,.75)");
   }
 
